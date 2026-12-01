@@ -1,0 +1,7 @@
+using System.Security.Claims;using Microsoft.AspNetCore.Authorization;using Microsoft.AspNetCore.Mvc;using TheVerificationTrap.Data;using TheVerificationTrap.DTOs;using TheVerificationTrap.Models;
+namespace TheVerificationTrap.Controllers;
+[ApiController][Authorize][Route("api/forum")]public class ForumController:ControllerBase{private readonly LabDataStore store;public ForumController(LabDataStore s)=>store=s;private int Uid=>int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+[HttpGet("threads")]public IActionResult Threads()=>Ok(store.Threads.Select(t=>new{t.Id,t.Title,t.Content,t.CreatedAt,Username=store.FindUser(t.UserId)!.Username}));
+[HttpGet("threads/{id:int}")]public IActionResult Thread(int id){var t=store.Threads.FirstOrDefault(x=>x.Id==id);return t==null?NotFound():Ok(new{t.Id,t.Title,t.Content,t.CreatedAt,Username=store.FindUser(t.UserId)!.Username,t.UserId});}
+[HttpPost("threads")]public IActionResult Create(CreateThreadRequest r){var t=new ForumThread{Id=store.NextThreadId(),UserId=Uid,Title=r.Title.Trim(),Content=r.Content.Trim()};store.Threads.Add(t);return Ok(t);}
+[HttpPost("reports")]public IActionResult Report(CreateReportRequest r){if(!store.Threads.Any(x=>x.Id==r.ThreadId))return NotFound();var report=new ForumReport{Id=store.NextReportId(),ThreadId=r.ThreadId,ReporterId=Uid};store.Reports.Add(report);return Ok(new{message="Report submitted.",reportId=report.Id,report.Status});}}

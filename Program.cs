@@ -1,0 +1,20 @@
+using System.Text;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.IdentityModel.Tokens;
+using TheVerificationTrap.Data;
+using TheVerificationTrap.Services;
+
+var builder = WebApplication.CreateBuilder(args);
+var jwtKey = builder.Configuration["Jwt:Key"] ?? throw new InvalidOperationException("Jwt:Key is missing.");
+if (Encoding.UTF8.GetByteCount(jwtKey) < 32) throw new InvalidOperationException("Jwt:Key must be at least 32 bytes.");
+builder.Services.AddControllers();
+builder.Services.AddOpenApi();
+builder.Services.AddSingleton<LabDataStore>();
+builder.Services.AddScoped<AuthService>();
+builder.Services.AddScoped<LabService>();
+builder.Services.AddCors(o => o.AddPolicy("FrontendPolicy", p => p.WithOrigins("http://localhost:5500", "http://127.0.0.1:5500").AllowAnyHeader().AllowAnyMethod()));
+builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer(o => o.TokenValidationParameters = new TokenValidationParameters { ValidateIssuer = true, ValidateAudience = true, ValidateLifetime = true, ValidateIssuerSigningKey = true, ValidIssuer = builder.Configuration["Jwt:Issuer"], ValidAudience = builder.Configuration["Jwt:Audience"], IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtKey)), ClockSkew = TimeSpan.FromSeconds(30) });
+builder.Services.AddAuthorization();
+var app = builder.Build();
+if (app.Environment.IsDevelopment()) app.MapOpenApi();
+app.UseHttpsRedirection(); app.UseCors("FrontendPolicy"); app.UseAuthentication(); app.UseAuthorization(); app.MapControllers(); app.Run();

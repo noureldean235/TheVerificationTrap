@@ -1,0 +1,8 @@
+namespace TheVerificationTrap.Models;
+
+public class User { public int Id { get; set; } public string Username { get; set; } = ""; public string Email { get; set; } = ""; public string PasswordHash { get; set; } = ""; public string Role { get; set; } = "User"; public bool IsEmailVerified { get; set; } public string? PendingEmail { get; set; } }
+public class EmailVerificationToken { public int Id { get; set; } public int UserId { get; set; } public string Email { get; set; } = ""; public string Token { get; set; } = ""; public DateTime ExpiresAt { get; set; } public bool IsUsed { get; set; } }
+public class ForumThread { public int Id { get; set; } public int UserId { get; set; } public string Title { get; set; } = ""; public string Content { get; set; } = ""; public DateTime CreatedAt { get; set; } = DateTime.UtcNow; }
+public class ForumReport { public int Id { get; set; } public int ThreadId { get; set; } public int ReporterId { get; set; } public string Status { get; set; } = "Pending"; public DateTime CreatedAt { get; set; } = DateTime.UtcNow; public DateTime? ReviewedAt { get; set; } }
+public class LabProgress { public int UserId { get; set; } public bool Stage1Completed { get; set; } public bool Stage2Completed { get; set; } public bool Stage3Completed { get; set; } public bool FinalFlagUnlocked { get; set; } public DateTime UpdatedAt { get; set; } = DateTime.UtcNow; }
+public class LabEvent { public int Id { get; set; } public int UserId { get; set; } public string Stage { get; set; } = ""; public string EvidenceType { get; set; } = ""; public DateTime CreatedAt { get; set; } = DateTime.UtcNow; }

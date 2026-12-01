@@ -1,0 +1,5 @@
+using System.Security.Claims;using Microsoft.AspNetCore.Authorization;using Microsoft.AspNetCore.Mvc;using TheVerificationTrap.Data;using TheVerificationTrap.Services;
+namespace TheVerificationTrap.Controllers;
+[ApiController][Authorize][Route("api/profile")]public class ProfileController:ControllerBase{private readonly LabDataStore store;private readonly LabService lab;public ProfileController(LabDataStore s,LabService l){store=s;lab=l;}
+[HttpGet("{id:int}")]public IActionResult Get(int id){var me=int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);if(id!=me&&!User.IsInRole("Admin"))return Forbid();var u=store.FindUser(id);return u==null?NotFound():Ok(new{u.Id,u.Username,u.Email,Bio="Web Security Student"});}
+[HttpPost("preview-check")]public IActionResult Preview(){var id=int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);if(!lab.Progress(id).Stage1Completed)return Conflict(new{message="Complete email verification first."});lab.Record(id,"profile-preview","student-profile-preview-reviewed");return Ok(new{message="Profile preview stage recorded.",safeRenderingRequired=true});}}

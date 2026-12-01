@@ -1,0 +1,9 @@
+using System.IdentityModel.Tokens.Jwt; using System.Security.Claims; using System.Text; using Microsoft.IdentityModel.Tokens; using TheVerificationTrap.Data; using TheVerificationTrap.DTOs; using TheVerificationTrap.Models;
+namespace TheVerificationTrap.Services;
+public class AuthService
+{
+ private readonly LabDataStore store; private readonly IConfiguration config;
+ public AuthService(LabDataStore s,IConfiguration c){store=s;config=c;}
+ public (User? user,string? error) Register(RegisterRequest r){if(store.Users.Any(x=>x.Email.Equals(r.Email,StringComparison.OrdinalIgnoreCase)))return(null,"Email is already registered."); if(store.Users.Any(x=>x.Username.Equals(r.Username,StringComparison.OrdinalIgnoreCase)))return(null,"Username is already taken."); var u=new User{Id=store.NextUserId(),Username=r.Username.Trim(),Email=r.Email.Trim(),PasswordHash=BCrypt.Net.BCrypt.HashPassword(r.Password)};store.Users.Add(u);store.GetProgress(u.Id);return(u,null);}
+ public (User? user,string? token,string? error) Login(LoginRequest r){var u=store.Users.FirstOrDefault(x=>x.Email.Equals(r.Email,StringComparison.OrdinalIgnoreCase));if(u==null||!BCrypt.Net.BCrypt.Verify(r.Password,u.PasswordHash))return(null,null,"Invalid email or password.");var key=new SymmetricSecurityKey(Encoding.UTF8.GetBytes(config["Jwt:Key"]!));var creds=new SigningCredentials(key,SecurityAlgorithms.HmacSha256);var claims=new[]{new Claim(ClaimTypes.NameIdentifier,u.Id.ToString()),new Claim(ClaimTypes.Name,u.Username),new Claim(ClaimTypes.Role,u.Role)};var mins=int.TryParse(config["Jwt:ExpiresMinutes"],out var m)?m:60;var jwt=new JwtSecurityToken(config["Jwt:Issuer"],config["Jwt:Audience"],claims,expires:DateTime.UtcNow.AddMinutes(mins),signingCredentials:creds);return(u,new JwtSecurityTokenHandler().WriteToken(jwt),null);}
+}
